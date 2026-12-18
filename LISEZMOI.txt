@@ -1,5 +1,5 @@
 VENTE D'ARMES - trafic d'armes pour GTA VI (mode histoire)
-Version 2.30
+Version 2.31
 
 Achete des armes a un fournisseur, revends-les a des clients et a des gangs, braque les Ammu-Nation,
 cache ton stock dans des planques et monte ta reputation. Tout se gere depuis un telephone jetable.
@@ -29,6 +29,9 @@ Fleches    se deplacer dans le menu ; gauche / droite pour les reglages et les q
 Entree     choisir
 Retour     revenir / fermer (ferme aussi les SMS)
 E          parler au fournisseur, vendre, fouiller, ouvrir une planque
+
+Manette (Xbox) : RB + gauche = telephone, RB + droite = agir ; dans le menu : croix, A choisir, B revenir.
+Les boutons se changent en haut de vente_armes.luau (manette_menu, manette_agir).
 
 ---------------------------------------------------------------------------------------------------
 CE QUE FAIT LE MOD

@@ -1,6 +1,7 @@
 -- vente_armes.luau : trafic d'armes (VISE 0.5.0, GTA VI 1.0.2.1, mode histoire)
--- Version 2.30 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
+-- Version 2.31 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
 --
+-- Manette Xbox : RB + gauche sort le telephone, RB + droite pour agir ; croix, A et B dans le menu.
 -- B sort le telephone jetable. Fleches haut / bas, Entree pour choisir, Retour arriere pour sortir.
 -- Les messages sont des petits SMS en bas a gauche : Retour arriere ou Echap pour les fermer.
 -- E pour parler au fournisseur, vendre a un client ou fouiller un corps.
@@ -13,6 +14,9 @@
 local REGLAGES = {
     touche_menu = "B",
     touche_agir = "E",
+    manette = true,              -- jouer aussi a la manette (Xbox, XInput)
+    manette_menu = { "RB", "DPAD_LEFT" },   -- tenir le premier bouton, appuyer sur le second : le telephone
+    manette_agir = { "RB", "DPAD_RIGHT" },  -- et pour agir (comme la touche E)
     attente_min = 25,            -- secondes entre deux commandes
     attente_max = 70,
     offre_duree = 60,            -- secondes pour repondre a une commande
@@ -514,6 +518,13 @@ local BANQUE, PORTEFEUILLE = 0x545AA73A, 0x96F2DE61
 local BLOQUER = { 0x911CB09E, 0x4403F97F, 0xAD7FCC5B, 0x65F9EC5B, 0x43DBF61F, 0x308588E6, 0x4CF871D0 }
 -- la pause du jeu, bloquee tant qu'Echap sert a fermer un SMS ou notre menu
 local PAUSE = { vise.joaat("INPUT_FRONTEND_PAUSE"), vise.joaat("INPUT_FRONTEND_PAUSE_ALTERNATE") }
+-- a la manette, A, B et la croix serviraient aussi au jeu (sauter, frapper, recharger...) : bloques pendant le menu
+local BLOQUER_MANETTE = {}
+for _, nom in ipairs({ "INPUT_JUMP", "INPUT_SPRINT", "INPUT_MELEE_ATTACK", "INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY",
+    "INPUT_RELOAD", "INPUT_CONTEXT", "INPUT_CONTEXT_Y", "INPUT_INTERACT_OPTION", "INPUT_PHONE", "INPUT_ENTER", "INPUT_COVER",
+    "INPUT_SELECT_WEAPON", "INPUT_HUD_QUICK_SELECT_NEXT_ITEM", "INPUT_HUD_QUICK_SELECT_PREV_ITEM", "INPUT_HUD_QUICK_SELECT_NEXT_WHEEL" }) do
+    table.insert(BLOQUER_MANETTE, vise.joaat(nom))
+end
 
 local equipe = Npc.Director.new()
 local reperes = WorldNav.BlipTracker.new()
@@ -658,12 +669,54 @@ end
 
 -- true une seule fois quand la touche descend
 local enfoncee = {}
+local Manette = { vu = false, tenu = {}, frais = {}, boutons = { "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "A", "B" } }
 local function touche(nom)
     local ok, v = pcall(vise.input.is_down, nom)
     local bas = ok and v == true
     local avant = enfoncee[nom]
     enfoncee[nom] = bas
+    if bas and avant == false then
+        Manette.vu = false          -- le clavier sert : les aides montrent ses touches
+    end
     return bas and avant == false
+end
+
+-- La manette, lue une fois par image : tenu = enfonce, frais = vient d'etre enfonce
+function Manette.lire()
+    if not REGLAGES.manette or type(vise.input.pad_is_down) ~= "function" then
+        return
+    end
+    local liste = { REGLAGES.manette_menu[1], REGLAGES.manette_menu[2], REGLAGES.manette_agir[1], REGLAGES.manette_agir[2] }
+    for _, nom in ipairs(Manette.boutons) do
+        table.insert(liste, nom)
+    end
+    local lu = {}
+    for _, nom in ipairs(liste) do
+        if not lu[nom] then
+            lu[nom] = true
+            local ok, v = pcall(vise.input.pad_is_down, nom)
+            local bas = ok and v == true
+            Manette.frais[nom] = bas and Manette.tenu[nom] == false
+            Manette.tenu[nom] = bas
+            if Manette.frais[nom] then
+                Manette.vu = true
+            end
+        end
+    end
+end
+
+function Manette.combo(c)
+    return Manette.frais[c[2]] == true and Manette.tenu[c[1]] == true
+end
+
+-- Le nom de la touche a montrer : clavier, ou manette si c'est elle qui a servi en dernier
+function Manette.nom(quoi)
+    local c = quoi == "menu" and REGLAGES.manette_menu or REGLAGES.manette_agir
+    if Manette.vu and c ~= nil then
+        local fleche = ({ DPAD_LEFT = "<", DPAD_RIGHT = ">", DPAD_UP = "^", DPAD_DOWN = "v" })[c[2]] or c[2]
+        return c[1] .. "+" .. fleche
+    end
+    return quoi == "menu" and REGLAGES.touche_menu or REGLAGES.touche_agir
 end
 
 -- ---- Sauvegarde -----------------------------------------------------------------------------
@@ -1004,7 +1057,7 @@ function Coffre.pas()
     journal("coffre : " .. s .. " sur toi, " .. pris .. " mis à l'abri")
     if pris > 0 then
         Coffre.garder(pris)
-        dire(nil, argent(pris) .. " en trop sur toi : mis au coffre.", REGLAGES.touche_menu .. " : Coffre")
+        dire(nil, argent(pris) .. " en trop sur toi : mis au coffre.", Manette.nom("menu") .. " : Coffre")
     else
         Coffre.regard = temps + 300            -- le jeu refuse : on n'insiste pas
     end
@@ -1233,7 +1286,7 @@ function Planque.acheter(genre)
     pcall(vise.storage.set, "etat", sauve)
     journal(string.format("planque : %s achetée à %.1f %.1f %.1f", g.nom, px, py, pz))
     menu.ouvert = false
-    dire(nil, Planque.nom(p) .. " : c'est à toi. Les armes y sont à l'abri.", REGLAGES.touche_agir .. " : ouvrir   Place : " .. g.place)
+    dire(nil, Planque.nom(p) .. " : c'est à toi. Les armes y sont à l'abri.", Manette.nom("agir") .. " : ouvrir   Place : " .. g.place)
     return ""
 end
 
@@ -2821,7 +2874,7 @@ local function proposer(o, n, texte)
     o.gros = o.qte >= REGLAGES.gros
     o.fin = temps + REGLAGES.offre_duree
     offre = o
-    dire(o.nom, o.texte, REGLAGES.touche_menu .. " : répondre" .. (o.gros and "   Véhicule obligatoire" or ""))
+    dire(o.nom, o.texte, Manette.nom("menu") .. " : répondre" .. (o.gros and "   Véhicule obligatoire" or ""))
 end
 
 local function nouvelle_offre()
@@ -2830,7 +2883,7 @@ local function nouvelle_offre()
     if total == 0 then
         if not vide_dit then
             vide_dit = true
-            dire(nil, Planque.en_tout() > 0 and "Tu n'as rien sur toi. Passe à ta planque." or "Stock vide. Appelle le fournisseur.", REGLAGES.touche_menu .. " : menu")
+            dire(nil, Planque.en_tout() > 0 and "Tu n'as rien sur toi. Passe à ta planque." or "Stock vide. Appelle le fournisseur.", Manette.nom("menu") .. " : menu")
         end
         attendre()
         return
@@ -3150,7 +3203,7 @@ local function pas_livraison(appuie, dt)
     if o.etape ~= "butin" and est_mort(o.ped) then
         if o.genre == "voleur" then
             butin(o, Outils.butin_voleur(o), o.gang and "Leur chef est à terre. Fouille-le." or "Voleur à terre. Fouille-le.",
-                REGLAGES.touche_agir .. " : fouiller")
+                Manette.nom("agir") .. " : fouiller")
         elseif o.gang then
             local detail = nil
             if not o.hostile then
@@ -3673,7 +3726,7 @@ function Vol.guetter()
     end
     Vol.menacer(braquage, h)
     journal("vendeur : menacé, mains en l'air")
-    dire("Vendeur", "Ok, ok ! Tire pas ! Prends ce que tu veux.", REGLAGES.touche_agir .. " devant les vitrines. Garde-le à l'œil")
+    dire("Vendeur", "Ok, ok ! Tire pas ! Prends ce que tu veux.", Manette.nom("agir") .. " devant les vitrines. Garde-le à l'œil")
 end
 
 -- Un endroit deja vide ? Les meubles se comptent un par un, le reste par pas de 1,6 m.
@@ -4445,7 +4498,11 @@ end
 LIGNES.accueil = lignes_accueil
 
 local function pas_menu()
-    if touche(REGLAGES.touche_menu) then
+    Manette.lire()
+    local m = REGLAGES.manette_menu
+    -- tant que le bouton tenu des combinaisons est enfonce, la croix ne sert pas a naviguer
+    local combine = Manette.tenu[m[1]] == true or Manette.tenu[REGLAGES.manette_agir[1]] == true
+    if touche(REGLAGES.touche_menu) or Manette.combo(m) then
         menu.ouvert = not menu.ouvert
         menu.page, menu.choix, menu.msg = "accueil", 1, ""
         note = nil          -- le telephone montre deja le SMS du client
@@ -4453,6 +4510,11 @@ local function pas_menu()
     end
     local haut, bas, ok, retour, echap = touche("UP"), touche("DOWN"), touche("ENTER"), touche("BACKSPACE"), touche("ESC")
     local gauche, droite = touche("LEFT"), touche("RIGHT")
+    if menu.ouvert and not combine then
+        local f = Manette.frais
+        haut, bas, gauche, droite = haut or f.DPAD_UP, bas or f.DPAD_DOWN, gauche or f.DPAD_LEFT, droite or f.DPAD_RIGHT
+        ok, retour = ok or f.A, retour or f.B
+    end
     retour = retour or echap
     if menu.ouvert or note ~= nil then
         for i = 1, #PAUSE do
@@ -4491,6 +4553,11 @@ local function pas_menu()
     end
     for i = 1, #BLOQUER do
         appel("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, BLOQUER[i], false)
+    end
+    if Manette.vu then
+        for i = 1, #BLOQUER_MANETTE do
+            appel("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, BLOQUER_MANETTE[i], false)
+        end
     end
     if menu.msg ~= "" and temps > menu.msg_fin then
         menu.msg = ""
@@ -4664,7 +4731,7 @@ local function dessiner_rappel()
     elseif b ~= nil then
         local sac = b.n .. "/" .. b.prevu
         texte = b.n >= b.prevu and "Sac plein, file !" or b.fouille ~= nil and "Tu remplis le sac : " .. sac
-            or b.lieu ~= nil and REGLAGES.touche_agir .. " : vider   Sac : " .. sac or "Cherche une vitrine ou un rayon   Sac : " .. sac
+            or b.lieu ~= nil and Manette.nom("agir") .. " : vider   Sac : " .. sac or "Cherche une vitrine ou un rayon   Sac : " .. sac
         local peur = b.vendeur ~= nil and b.alerte == 0 and REGLAGES.braquage_peur - (temps - b.vise) or 9
         local reste = b.alerte == 0 and (b.vendeur ~= nil and REGLAGES.braquage_alarme_vise or REGLAGES.braquage_alarme) - (temps - b.debut)
             or b.alerte == 1 and REGLAGES.braquage_renforts - (temps - b.alarme_a) or 0
@@ -4691,9 +4758,9 @@ local function dessiner_rappel()
     elseif contact ~= nil then
         texte = "Fournisseur : " .. math.floor(distance(contact.x, contact.y, contact.z)) .. " m"
     elseif offre ~= nil and not menu.ouvert then
-        texte = "Commande de " .. offre.nom .. "   " .. REGLAGES.touche_menu .. " : répondre"
+        texte = "Commande de " .. offre.nom .. "   " .. Manette.nom("menu") .. " : répondre"
     elseif Planque.ici ~= nil and not menu.ouvert then
-        texte = REGLAGES.touche_agir .. " : ouvrir la planque"
+        texte = Manette.nom("agir") .. " : ouvrir la planque"
     end
     if texte ~= nil then
         local l = D.measure(texte, 20) + 28
@@ -4810,7 +4877,7 @@ local function tour(dt, reel)
     equipe:tick(dt)
     reperes:tick()
     pas_menu()
-    local appuie = touche(REGLAGES.touche_agir) and not menu.ouvert
+    local appuie = (touche(REGLAGES.touche_agir) or Manette.combo(REGLAGES.manette_agir)) and not menu.ouvert
     pas_recherche()
     pas_malheur()
     pas_echange()
@@ -4827,7 +4894,7 @@ local function tour(dt, reel)
 
     if succes and (note == nil or temps > note.debut + 4) then
         succes = false
-        dire("Leonida Prestige", "Succès débloqué : le téléphone en or ! Bienvenue parmi les grands.", REGLAGES.touche_menu .. " : Paramètres, Couleur")
+        dire("Leonida Prestige", "Succès débloqué : le téléphone en or ! Bienvenue parmi les grands.", Manette.nom("menu") .. " : Paramètres, Couleur")
     end
     if offre ~= nil and temps > offre.fin then
         local nom = offre.nom
