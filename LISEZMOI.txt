@@ -1,0 +1,69 @@
+VENTE D'ARMES - trafic d'armes pour GTA VI (mode histoire)
+Version 2.30
+
+Achete des armes a un fournisseur, revends-les a des clients et a des gangs, braque les Ammu-Nation,
+cache ton stock dans des planques et monte ta reputation. Tout se gere depuis un telephone jetable.
+
+---------------------------------------------------------------------------------------------------
+CE QU'IL FAUT
+---------------------------------------------------------------------------------------------------
+- GTA VI 1.0.2.1 avec VODKA et VISE 0.5.0 (scripts Luau).
+- Conseille : le plugin drug-inv.asi de ViceHustling (par sylvester). Sans lui, le mod marche, mais
+  sans caisse a porter, sans vrai sac de braquage et sans depot a la banque.
+
+---------------------------------------------------------------------------------------------------
+INSTALLATION
+---------------------------------------------------------------------------------------------------
+Copier le dossier "scripts" de ce zip dans le dossier de VODKA (a cote de vodka.exe), en fusionnant :
+    scripts\vente_armes.luau
+    scripts\vente_armes\   (images et sons)
+Le mod se charge tout seul au lancement du jeu.
+
+Desinstaller : supprimer ces deux elements, et scripts\.data\vente_armes.json (ta progression).
+
+---------------------------------------------------------------------------------------------------
+TOUCHES
+---------------------------------------------------------------------------------------------------
+B          sortir / ranger le telephone
+Fleches    se deplacer dans le menu ; gauche / droite pour les reglages et les quantites
+Entree     choisir
+Retour     revenir / fermer (ferme aussi les SMS)
+E          parler au fournisseur, vendre, fouiller, ouvrir une planque
+
+---------------------------------------------------------------------------------------------------
+CE QUE FAIT LE MOD
+---------------------------------------------------------------------------------------------------
+- Fournisseur : appelle-le, rejoins-le, achete. Au-dela de 10 armes, il faut porter une caisse jusqu'au
+  coffre d'un vehicule.
+- Commandes : ouvre-les dans le telephone, des clients te contactent. Attention aux indics, aux voleurs
+  et a la police. Les gangs achetent en gros (viens en vehicule).
+- Braquage des Ammu-Nation : vise le vendeur, vide les vitrines, seme la police pour garder le butin.
+- Planques (roulotte, box, maison, entrepot) : achete-la la ou tu es, depose tes armes. Arrete, tu perds
+  tout ce que tu as sur toi ; tue, la moitie. Ce qui est en planque ne risque rien.
+- Flic corrompu : efface tes etoiles contre de l'argent (plus cher a chaque fois).
+- Coffre : le jeu ne garde que 20 000 $ sur toi ; le surplus est garde par le mod.
+- Reputation : 4 niveaux (Debutant, Revendeur, Trafiquant, Marchand d'armes), statistiques, et un
+  telephone en or a debloquer.
+
+Langues : francais, anglais, espagnol. Par defaut le mod suit la langue du jeu ; pour la choisir :
+telephone, Parametres, Langue.
+
+Tous les nombres se changent en haut de vente_armes.luau (REGLAGES, ARMES, NIVEAUX). VISE recharge le
+fichier des qu'il est enregistre.
+
+---------------------------------------------------------------------------------------------------
+CONNU
+---------------------------------------------------------------------------------------------------
+- Le sac visible pendant un braquage est un objet rigide : il n'a pas la sangle animee du jeu.
+
+---------------------------------------------------------------------------------------------------
+CREDITS ET LICENCE
+---------------------------------------------------------------------------------------------------
+- Liste des gangs et de leurs membres, et facon de parler au plugin drug-inv.asi : d'apres ViceHustling,
+  par sylvester (CC BY-NC 4.0).
+- Positions des Ammu-Nation et des lieux de rendez-vous, et calcul de pose d'objet : d'apres le menu et
+  les exemples de VISE (MIT).
+- Images du telephone et sons : faits pour ce mod.
+
+Ce mod reprend des donnees sous CC BY-NC 4.0 : il est donc distribue gratuitement, pour un usage non
+commercial (licence CC BY-NC 4.0). Pas de vente, pas de mise derriere un paiement.

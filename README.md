@@ -2,32 +2,87 @@
 
 An immersive illegal arms dealing and black-market progression mod for **GTA 6 (VODKA Launcher)**. Start from selling a couple of pieces on the street and work your way up to supplying major gangs with bulk weapon shipments.
 
+🌍 **Languages:** English, Français, Español (follows the game's language, or pick one in the phone's Settings).
+
+*[Version française plus bas / French version below](#-version-française)*
+
 ---
 
 ## ✨ Features
 
-* **📱 Custom Burner Phone:** A brand-new, heavily customizable in-game burner phone dedicated to managing your black-market operations, contacts, and contracts.
-* **📦 Supply & Heists:** Source your inventory through an underground supplier or pull off brand-new **Ammu-Nation heists** complete with custom animations.
-* **📈 Reputation & Heat System:** Build your street cred to unlock larger, high-paying bulk orders for local gangs—while managing your growing exposure.
-* **⚠️ Dynamic Risks & Setups:** Watch your back during deals. Buyers can turn out to be undercover informants, or set you up in a **trap/ambush**.
-
-## 🚧 Upcoming Features (In Development)
-
-* **🏠 Purchasable Safehouses:** Buy and upgrade secure stashes to store your weapon inventory safely without risking theft.
-* **🚓 Police Bribery & Corruption:** Pay off crooked cops to lower your heat, clear suspicion, or look the other way during big deliveries.
+* **📱 Custom Burner Phone:** A brand-new, customizable in-game burner phone (cases, wallpapers, volume, language) to run your black-market operations, contacts, and contracts.
+* **📦 Supply & Heists:** Source your inventory through an underground supplier (big orders come in a crate you carry to your trunk), or pull off **Ammu-Nation heists**: hold the clerk at gunpoint, empty the display cases, lose the cops to keep the loot.
+* **📈 Reputation & Heat System:** 4 levels (Rookie, Dealer, Trafficker, Arms Dealer). Build your street cred to unlock bigger orders and bulk deals with local gangs. Stats page and a gold phone to unlock.
+* **⚠️ Dynamic Risks & Setups:** Buyers can be undercover snitches, thieves, or set you up in an ambush. Cops nearby can spot the deal.
+* **🏠 Stashes:** Buy a trailer, storage unit, house or warehouse where you stand and keep your weapons there. Get arrested and you lose everything you carry; get killed and you lose half. What's in a stash is safe.
+* **🚓 Dirty Cop:** Pay a crooked cop to clear your wanted stars. The price goes up every time you use him.
+* **💰 Safe:** The game only keeps $20,000 on you; the mod keeps the rest for you.
 
 ---
 
+## 📋 Requirements
+
+* GTA 6 **1.0.2.1** with the **VODKA Launcher** and **VISE 0.5.0** (Luau scripts).
+* Recommended: the `drug-inv.asi` plugin from **ViceHustling** (by sylvester). Without it the mod still works, but with no crate to carry, no real heist bag and no bank deposit.
+
 ## 📥 Installation
 
-1. Make sure you have **VODKA Launcher** installed and working.
-2. Download the latest `.zip` archive from the **[Releases](../../releases)** section on the right.
-3. Extract the contents directly into your `VODKA\mods` folder.
+1. Make sure the **VODKA Launcher** and VISE are installed and working.
+2. Download the latest `.zip` from the **[Releases](../../releases)** section on the right.
+3. Copy the `scripts` folder from the zip into your **VODKA folder** (next to `vodka.exe`) and merge it. You should get:
+   * `VODKA\scripts\vente_armes.luau`
+   * `VODKA\scripts\vente_armes\` (pictures and sounds)
 4. Launch the game via `vodka-launcher.exe`.
+
+**Uninstall:** delete both, and `VODKA\scripts\.data\vente_armes.json` (your progress).
+
+## 🎮 Controls
+
+| Key | Action |
+| --- | --- |
+| **B** | Take out / put away the phone |
+| **Arrows** | Move in the menu; left / right for settings and quantities |
+| **Enter** | Select |
+| **Backspace** | Back / close (also closes text messages) |
+| **E** | Talk to the supplier, sell, search a body, open a stash |
+
+Every number (prices, levels, limits, timers...) can be changed at the top of `vente_armes.luau` (`REGLAGES`, `ARMES`, `NIVEAUX`). VISE reloads the file as soon as it's saved.
+
+## 🐞 Known issues
+
+* The bag shown on your back during a heist is a rigid object: it doesn't have the game's animated strap.
 
 ---
 
 ## 📋 Changelog
 
+### v2.30
+* **Stashes:** trailer, storage unit, house, warehouse; deposit and take back weapons; sell them back at half price.
+* **New losses:** arrested = you lose all the weapons you carry, killed = half. Carry limit by level: 50, 75, 100, 125.
+* **Dirty cop** to clear your wanted stars.
+* **Languages:** English and Spanish added (auto from the game, or Settings → Language).
+* Heist bag now worn like the game's own bag.
+* New weapon prices, rebalanced heists (15–25 weapons, 25–35 in big stores).
+
 ### v1.0.0
 * Initial release: Street deals, gang bulk orders, supplier system, Ammu-Nation heists, custom animations, and full Burner Phone UI/customization.
+
+---
+
+## 🙏 Credits & License
+
+* Gang and gang member list, and the way to talk to the `drug-inv.asi` plugin: from **ViceHustling** by sylvester (CC BY-NC 4.0).
+* Ammu-Nation and meeting spot positions, and object posing math: from the **VISE** menu and examples (MIT).
+* Phone pictures and sounds: made for this mod.
+
+Because it uses data under **CC BY-NC 4.0**, this mod is **free and for non-commercial use only**. Don't sell it or put it behind a paywall.
+
+---
+
+## 🇫🇷 Version française
+
+Un mod de trafic d'armes pour **GTA 6 (VODKA)**, en mode histoire. Achète à un fournisseur, revends à des clients et à des gangs, braque les Ammu-Nation, cache ton stock dans des planques et monte ta réputation, le tout depuis un téléphone jetable.
+
+**Installation :** copier le dossier `scripts` du zip dans le dossier de VODKA (à côté de `vodka.exe`), en fusionnant. **Touches :** B téléphone, flèches et Entrée dans le menu, Retour arrière pour revenir, E pour agir. **Langue :** Téléphone → Paramètres → Langue.
+
+Le mode d'emploi complet en français est dans `LISEZMOI.txt`, dans le zip.
