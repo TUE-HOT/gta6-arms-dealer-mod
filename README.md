@@ -50,12 +50,12 @@ An immersive illegal arms dealing and black-market progression mod for **GTA 6 (
 
 | Button | Action |
 | --- | --- |
-| **RB + D-pad left** | Take out / put away the phone |
-| **RB + D-pad right** | Act (like E) |
+| **R3 + D-pad left** | Take out / put away the phone |
+| **R3 + D-pad right** | Act (like E) |
 | **D-pad** | Move in the menu |
 | **A** / **B** | Select / back |
 
-On-screen hints switch to the controller buttons when you use it. Buttons can be changed at the top of `vente_armes.luau` (`manette_menu`, `manette_agir`).
+On-screen hints switch to the controller buttons when you use it. R3 = click the right stick. To hold another button instead (RB, LB, View, or none): phone → Settings → Controller.
 
 Every number (prices, levels, limits, timers...) can be changed at the top of `vente_armes.luau` (`REGLAGES`, `ARMES`, `NIVEAUX`). VISE reloads the file as soon as it's saved.
 
@@ -66,6 +66,9 @@ Every number (prices, levels, limits, timers...) can be changed at the top of `v
 ---
 
 ## 📋 Changelog
+
+### v2.32
+* **Controller:** the default button is now **R3** + D-pad, because RB + D-pad left is already used by the popular Vice Mod menu. You can pick RB, LB, View or none in Settings → Controller.
 
 ### v2.31
 * **Controller support** (Xbox / XInput): RB + D-pad left opens the phone, RB + D-pad right acts, D-pad / A / B in the menu. Hints show controller buttons when you use one. Thanks Soomy345 for the idea!
@@ -97,6 +100,6 @@ Because it uses data under **CC BY-NC 4.0**, this mod is **free and for non-comm
 
 Un mod de trafic d'armes pour **GTA 6 (VODKA)**, en mode histoire. Achète à un fournisseur, revends à des clients et à des gangs, braque les Ammu-Nation, cache ton stock dans des planques et monte ta réputation, le tout depuis un téléphone jetable.
 
-**Installation :** copier le dossier `scripts` du zip dans le dossier de VODKA (à côté de `vodka.exe`), en fusionnant. **Touches :** B téléphone (manette : RB + gauche), flèches et Entrée dans le menu, Retour arrière pour revenir, E pour agir. **Langue :** Téléphone → Paramètres → Langue.
+**Installation :** copier le dossier `scripts` du zip dans le dossier de VODKA (à côté de `vodka.exe`), en fusionnant. **Touches :** B téléphone (manette : R3 + gauche, à changer dans Paramètres → Manette), flèches et Entrée dans le menu, Retour arrière pour revenir, E pour agir. **Langue :** Téléphone → Paramètres → Langue.
 
 Le mode d'emploi complet en français est dans `LISEZMOI.txt`, dans le zip.

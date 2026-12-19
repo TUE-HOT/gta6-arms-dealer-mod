@@ -1,7 +1,8 @@
 -- vente_armes.luau : trafic d'armes (VISE 0.5.0, GTA VI 1.0.2.1, mode histoire)
--- Version 2.31 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
+-- Version 2.32 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
 --
--- Manette Xbox : RB + gauche sort le telephone, RB + droite pour agir ; croix, A et B dans le menu.
+-- Manette Xbox : R3 + gauche sort le telephone, R3 + droite pour agir ; croix, A et B dans le menu.
+-- (R3 = clic du stick droit. Autre bouton : Parametres, Manette.)
 -- B sort le telephone jetable. Fleches haut / bas, Entree pour choisir, Retour arriere pour sortir.
 -- Les messages sont des petits SMS en bas a gauche : Retour arriere ou Echap pour les fermer.
 -- E pour parler au fournisseur, vendre a un client ou fouiller un corps.
@@ -15,8 +16,8 @@ local REGLAGES = {
     touche_menu = "B",
     touche_agir = "E",
     manette = true,              -- jouer aussi a la manette (Xbox, XInput)
-    manette_menu = { "RB", "DPAD_LEFT" },   -- tenir le premier bouton, appuyer sur le second : le telephone
-    manette_agir = { "RB", "DPAD_RIGHT" },  -- et pour agir (comme la touche E)
+    manette_bouton = "RS",       -- le bouton a tenir, puis croix gauche : le telephone, croix droite : agir (comme E)
+                                 -- "RS" (R3, clic du stick droit), "RB", "LB" ou "BACK" (View). Aussi dans Parametres.
     attente_min = 25,            -- secondes entre deux commandes
     attente_max = 70,
     offre_duree = 60,            -- secondes pour repondre a une commande
@@ -451,6 +452,9 @@ Lang.textes = {
     { "Y a un flic tout près. Attends qu'il parte.", "There's a cop nearby. Wait for him to leave.", "Hay un poli cerca. Espera a que se vaya." },
     { "À l'abri dans tes planques :", "Safe in your stashes:", "A salvo en tus escondites:" },
     { "Langue", "Language", "Idioma" },
+    { "Manette", "Controller", "Mando" },
+    { "croix", "D-pad", "cruceta" },
+    { "Aucune", "None", "Ninguno" },
     { "parking de Stockyard", "Stockyard parking lot", "estacionamiento de Stockyard" },
 }
 
@@ -705,6 +709,18 @@ function Manette.lire()
     end
 end
 
+-- Le bouton a tenir : "aucune" = seulement le clavier ouvre le telephone
+Manette.choix = { "RS", "RB", "LB", "BACK", "aucune" }
+function Manette.regler(b)
+    b = table.find(Manette.choix, b) ~= nil and b or "RS"
+    REGLAGES.manette_menu, REGLAGES.manette_agir = { b, "DPAD_LEFT" }, { b, "DPAD_RIGHT" }
+end
+Manette.regler(REGLAGES.manette_bouton)
+
+function Manette.montrer(b)
+    return b == "aucune" and "Aucune" or (({ RS = "R3", BACK = "View" })[b] or b) .. " + croix"
+end
+
 function Manette.combo(c)
     return Manette.frais[c[2]] == true and Manette.tenu[c[1]] == true
 end
@@ -712,9 +728,9 @@ end
 -- Le nom de la touche a montrer : clavier, ou manette si c'est elle qui a servi en dernier
 function Manette.nom(quoi)
     local c = quoi == "menu" and REGLAGES.manette_menu or REGLAGES.manette_agir
-    if Manette.vu and c ~= nil then
+    if Manette.vu and c ~= nil and c[1] ~= "aucune" then
         local fleche = ({ DPAD_LEFT = "<", DPAD_RIGHT = ">", DPAD_UP = "^", DPAD_DOWN = "v" })[c[2]] or c[2]
-        return c[1] .. "+" .. fleche
+        return (({ RS = "R3", BACK = "View" })[c[1]] or c[1]) .. "+" .. fleche
     end
     return quoi == "menu" and REGLAGES.touche_menu or REGLAGES.touche_agir
 end
@@ -784,6 +800,8 @@ local function charger()
         sauve.tel.fond = Tel.fonds[f] ~= nil and f or 1
         sauve.tel.volume = (v.tel.volume == 50 or v.tel.volume == 0) and v.tel.volume or 100
         sauve.tel.langue = Lang.noms[v.tel.langue] ~= nil and v.tel.langue or "auto"
+        sauve.tel.manette = table.find(Manette.choix, v.tel.manette) ~= nil and v.tel.manette or nil
+        Manette.regler(sauve.tel.manette or REGLAGES.manette_bouton)
     end
     for _, p in ipairs(type(v.planques) == "table" and v.planques or {}) do
         if type(p) == "table" and Outils.planques[p.genre] ~= nil and type(p.x) == "number" and type(p.y) == "number"
@@ -4225,9 +4243,18 @@ local function lignes_parametres()
             Lang.choisir()
             a_enregistrer()
         end },
+        { texte = "Manette", droite = "< " .. Manette.montrer(tel.manette or REGLAGES.manette_bouton) .. " >", regler = function(sens)
+            local actuel, k = tel.manette or REGLAGES.manette_bouton, 1
+            for n, b in ipairs(Manette.choix) do
+                k = b == actuel and n or k
+            end
+            tel.manette = Manette.choix[(k - 1 + sens) % #Manette.choix + 1]
+            Manette.regler(tel.manette)
+            a_enregistrer()
+        end },
         { texte = "Retour", faire = function() menu.page, menu.choix = "accueil", 1 end },
     }
-    for _, i in ipairs({ 1, 2, 3, #t - 1 }) do
+    for _, i in ipairs({ 1, 2, 3, #t - 2, #t - 1 }) do
         t[i].faire = function() t[i].regler(1) end
     end
     return t
