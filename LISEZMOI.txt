@@ -1,5 +1,5 @@
 VENTE D'ARMES - trafic d'armes pour GTA VI (mode histoire)
-Version 2.33
+Version 2.35
 
 Achete des armes a un fournisseur, revends-les a des clients et a des gangs, braque les Ammu-Nation,
 cache ton stock dans des planques et monte ta reputation. Tout se gere depuis un telephone jetable.
@@ -28,7 +28,7 @@ B          sortir / ranger le telephone
 Fleches    se deplacer dans le menu ; gauche / droite pour les reglages et les quantites
 Entree     choisir
 Retour     revenir / fermer (ferme aussi les SMS)
-E          parler au fournisseur, vendre, fouiller, ouvrir une planque
+E          parler au fournisseur, vendre, fouiller, ouvrir une planque, acheter un telephone
 
 Manette (Xbox) : R3 (clic du stick droit) + gauche = telephone, R3 + droite = agir ;
 dans le menu : croix, A choisir, B revenir. Autre bouton (RB, LB, View ou aucun) : Parametres, Manette.
@@ -36,10 +36,13 @@ dans le menu : croix, A choisir, B revenir. Autre bouton (RB, LB, View ou aucun)
 ---------------------------------------------------------------------------------------------------
 CE QUE FAIT LE MOD
 ---------------------------------------------------------------------------------------------------
+- Telephone jetable : achete-le (500 $) au vendeur d'une boutique d'electronique. Arrete, la police
+  le saisit (coques, fonds, reputation, coffre et planques sont gardes). Les sauvegardes d'avant la
+  2.34 gardent leur telephone.
 - Fournisseur : appelle-le, rejoins-le, achete. Au-dela de 10 armes, il faut porter une caisse jusqu'au
   coffre d'un vehicule.
 - Commandes : ouvre-les dans le telephone, des clients te contactent. Attention aux indics, aux voleurs
-  et a la police. Les gangs achetent en gros (viens en vehicule).
+  et a la police. Les gangs achetent en gros a partir du niveau 3 (viens en vehicule).
 - Braquage des Ammu-Nation : vise le vendeur, vide les vitrines, seme la police pour garder le butin.
 - Planques (roulotte, box, maison, entrepot) : achete-la la ou tu es, depose tes armes. Arrete, tu perds
   tout ce que tu as sur toi ; tue, la moitie. Ce qui est en planque ne risque rien.

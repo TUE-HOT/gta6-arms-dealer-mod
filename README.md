@@ -11,6 +11,7 @@ An immersive illegal arms dealing and black-market progression mod for **GTA 6 (
 ## ✨ Features
 
 * **📱 Custom Burner Phone:** A brand-new, customizable in-game burner phone (cases, wallpapers, volume, language) to run your black-market operations, contacts, and contracts.
+* **🛒 Buy your burner phone:** get one ($500) from the clerk of an electronics store. Get arrested and the cops seize it (your cases, reputation, safe and stashes are kept).
 * **📦 Supply & Heists:** Source your inventory through an underground supplier (big orders come in a crate you carry to your trunk), or pull off **Ammu-Nation heists**: hold the clerk at gunpoint, empty the display cases, lose the cops to keep the loot.
 * **📈 Reputation & Heat System:** 4 levels (Rookie, Dealer, Trafficker, Arms Dealer). Build your street cred to unlock bigger orders and bulk deals with local gangs. Stats page and a gold phone to unlock.
 * **⚠️ Dynamic Risks & Setups:** Buyers can be undercover snitches, thieves, or set you up in an ambush. Cops nearby can spot the deal.
@@ -44,7 +45,7 @@ An immersive illegal arms dealing and black-market progression mod for **GTA 6 (
 | **Arrows** | Move in the menu; left / right for settings and quantities |
 | **Enter** | Select |
 | **Backspace** | Back / close (also closes text messages) |
-| **E** | Talk to the supplier, sell, search a body, open a stash |
+| **E** | Talk to the supplier, sell, search a body, open a stash, buy a burner phone |
 
 🎮 **Controller (Xbox / XInput)**
 
@@ -66,6 +67,12 @@ Every number (prices, levels, limits, timers...) can be changed at the top of `v
 ---
 
 ## 📋 Changelog
+
+### v2.35
+* **Fix:** gangs could order on your very first order (a test setting was left on). Gangs now only call from level 3 (Trafficker).
+
+### v2.34
+* **Burner phone to buy:** a new game starts without a phone; buy one ($500) from the clerk of an electronics store. The cops seize it when you get arrested. Saves from before 2.34 keep their phone. Set `telephone_a_acheter = false` to turn this off.
 
 ### v2.33
 * **Bank deposit no longer needs the drug mod:** Safe → Send to the bank now deposits straight into your BuckMe account. The ViceHustling plugin is only used as a backup if the game refuses.
@@ -103,6 +110,6 @@ Because it uses data under **CC BY-NC 4.0**, this mod is **free and for non-comm
 
 Un mod de trafic d'armes pour **GTA 6 (VODKA)**, en mode histoire. Achète à un fournisseur, revends à des clients et à des gangs, braque les Ammu-Nation, cache ton stock dans des planques et monte ta réputation, le tout depuis un téléphone jetable.
 
-**Installation :** copier le dossier `scripts` du zip dans le dossier de VODKA (à côté de `vodka.exe`), en fusionnant. **Touches :** B téléphone (manette : R3 + gauche, à changer dans Paramètres → Manette), flèches et Entrée dans le menu, Retour arrière pour revenir, E pour agir. **Langue :** Téléphone → Paramètres → Langue.
+**Installation :** copier le dossier `scripts` du zip dans le dossier de VODKA (à côté de `vodka.exe`), en fusionnant. **Téléphone :** il s'achète (500 $) au vendeur d'une boutique d'électronique, et la police le saisit si tu es arrêté. **Touches :** B téléphone (manette : R3 + gauche, à changer dans Paramètres → Manette), flèches et Entrée dans le menu, Retour arrière pour revenir, E pour agir. **Langue :** Téléphone → Paramètres → Langue.
 
 Le mode d'emploi complet en français est dans `LISEZMOI.txt`, dans le zip.

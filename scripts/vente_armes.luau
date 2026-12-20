@@ -1,9 +1,9 @@
 -- vente_armes.luau : trafic d'armes (VISE 0.5.0, GTA VI 1.0.2.1, mode histoire)
--- Version 2.33 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
+-- Version 2.35 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
 --
 -- Manette Xbox : R3 + gauche sort le telephone, R3 + droite pour agir ; croix, A et B dans le menu.
 -- (R3 = clic du stick droit. Autre bouton : Parametres, Manette.)
--- B sort le telephone jetable. Fleches haut / bas, Entree pour choisir, Retour arriere pour sortir.
+-- B sort le telephone jetable. Il s'achete chez le vendeur d'une boutique d'electronique (E) ; arrete, il est saisi. Fleches haut / bas, Entree pour choisir, Retour arriere pour sortir.
 -- Les messages sont des petits SMS en bas a gauche : Retour arriere ou Echap pour les fermer.
 -- E pour parler au fournisseur, vendre a un client ou fouiller un corps.
 --
@@ -18,6 +18,8 @@ local REGLAGES = {
     manette = true,              -- jouer aussi a la manette (Xbox, XInput)
     manette_bouton = "RS",       -- le bouton a tenir, puis croix gauche : le telephone, croix droite : agir (comme E)
                                  -- "RS" (R3, clic du stick droit), "RB", "LB" ou "BACK" (View). Aussi dans Parametres.
+    telephone_a_acheter = true,  -- le telephone jetable s'achete dans une boutique d'electronique ; arrete = saisi
+    prix_telephone = 500,
     attente_min = 25,            -- secondes entre deux commandes
     attente_max = 70,
     offre_duree = 60,            -- secondes pour repondre a une commande
@@ -39,7 +41,8 @@ local REGLAGES = {
     camionnette = true,          -- le fournisseur vient avec sa camionnette, portes arriere ouvertes
     voix = true,                 -- les clients parlent avec leur voix du jeu a la fin de la vente
     essai_indic = true,          -- les clients sont des indics, jusqu'au premier qui te denonce
-    essai_gang = true,           -- un gang appelle tout de suite, sans piege, jusqu'a ta premiere vente a un gang
+    essai_gang = false,          -- pour essayer : un gang appelle tout de suite (20 armes sur toi), sans piege,
+                                 -- jusqu'a ta premiere vente a un gang. Sinon, les gangs viennent au niveau 3
     gang_gardes = 3,             -- membres qui accompagnent le chef d'un gang
     gang_penalite = 20,          -- reputation perdue si tu attaques un gang venu acheter
     bonus_par_niveau = 0.05,     -- +5 % sur les prix de vente a chaque niveau
@@ -452,6 +455,14 @@ Lang.textes = {
     { "Y a un flic tout près. Attends qu'il parte.", "There's a cop nearby. Wait for him to leave.", "Hay un poli cerca. Espera a que se vaya." },
     { "À l'abri dans tes planques :", "Safe in your stashes:", "A salvo en tus escondites:" },
     { "Langue", "Language", "Idioma" },
+    { "acheter un téléphone jetable", "buy a burner phone", "comprar un móvil desechable" },
+    { "Pas de téléphone jetable.", "No burner phone.", "No tienes móvil desechable." },
+    { "Achète-en un dans une boutique d'électronique.", "Buy one at an electronics store.", "Compra uno en una tienda de electrónica." },
+    { "Boutique d'électronique", "Electronics store", "Tienda de electrónica" },
+    { "Téléphone jetable acheté.", "Burner phone bought.", "Móvil desechable comprado." },
+    { "La police a saisi ton téléphone jetable.", "The cops seized your burner phone.", "La poli te ha quitado el móvil desechable." },
+    { "Rachètes-en un dans une boutique d'électronique", "Buy a new one at an electronics store", "Compra otro en una tienda de electrónica" },
+    { ": téléphone", ": phone", ": móvil" },
     { "Déposé à la banque.", "Deposited in the bank.", "Depositado en el banco." },
     { "Manette", "Controller", "Mando" },
     { "croix", "D-pad", "cruceta" },
@@ -756,7 +767,14 @@ end
 local function charger()
     local ok, v = pcall(vise.storage.get, "etat")
     if not ok or type(v) ~= "table" then
-        v = {}
+        v = { telephone = false }       -- nouvelle partie : le telephone jetable s'achete d'abord
+    end
+    sauve.telephone = v.telephone ~= false
+    sauve.boutiques = {}
+    for _, b in ipairs(type(v.boutiques) == "table" and v.boutiques or {}) do
+        if type(b) == "table" and type(b.x) == "number" and type(b.y) == "number" and type(b.z) == "number" and #sauve.boutiques < 30 then
+            sauve.boutiques[#sauve.boutiques + 1] = { x = b.x, y = b.y, z = b.z }
+        end
     end
     local stock = type(v.stock) == "table" and v.stock or {}
     for i = 1, #ARMES do
@@ -1415,6 +1433,84 @@ function Planque.pas(appuie)
         menu.ouvert, menu.page, menu.choix, menu.msg = true, "planque", 1, ""
         menu.lignes = {}
         son("ok")
+    end
+end
+
+-- ---- Telephone jetable : chez le vendeur d'une boutique d'electronique --------------------------
+Outils.vendeurs_tel = {}
+for _, nom in ipairs({ "s_m_x_aa_shopelectronicslow_00", "s_m_x_aa_shopelectronicshigh_00",
+    "s_f_x_aa_shopelectronicslow_00", "s_f_x_aa_shopelectronicshigh_00" }) do
+    Outils.vendeurs_tel[tostring(vise.mm3_64(nom))] = true
+end
+Outils.boutique = { ici = nil, regard = 0, saisi_a = nil }
+
+function Outils.a_telephone()
+    return sauve.telephone or not REGLAGES.telephone_a_acheter
+end
+
+-- Le vendeur est-il tout pres ? Autour de toi, au centre puis sur un petit cercle
+function Outils.vendeur_tel()
+    for k = 0, 6 do
+        local x, y = px, py
+        if k > 0 then
+            x, y = px + math.sin(k * math.pi / 3) * 3, py + math.cos(k * math.pi / 3) * 3
+        end
+        local sortie = buffer.create(16)
+        if appel("PED::GET_CLOSEST_PED", "v3,f32,b,b,buf,b,b,b,b->b", x, y, pz, 3, true, true, sortie, false, true, true, true) == true then
+            local h = buffer.readstring(sortie, 0, 16)
+            if vise.native.handle_valid(h) and h ~= moi and not est_mort(h)
+                and Outils.vendeurs_tel[tostring(appel("ENTITY::GET_ENTITY_MODEL", "h->u64", h))] then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- La boutique connue la plus proche (celles ou tu en as deja achete un), et sa distance
+function Outils.boutique_proche()
+    local dm = nil
+    for _, b in ipairs(sauve.boutiques) do
+        local d = distance(b.x, b.y, b.z)
+        dm = (dm == nil or d < dm) and d or dm
+    end
+    return dm
+end
+
+function Outils.sans_telephone()
+    local d = Outils.boutique_proche()
+    dire(nil, "Pas de téléphone jetable.", d ~= nil and "Boutique d'électronique : " .. math.floor(d) .. " m"
+        or "Achète-en un dans une boutique d'électronique.")
+end
+
+function Outils.pas_boutique(appuie)
+    local b = Outils.boutique
+    if Outils.a_telephone() then
+        b.ici = nil
+        return
+    end
+    if menu.ouvert and menu.page == "accueil" then
+        menu.ouvert = false         -- sans telephone, pas d'accueil (une planque s'ouvre quand meme avec E)
+    end
+    if temps >= b.regard then
+        b.regard = temps + 0.5
+        b.ici = a_pied and braquage == nil and caisse == nil and mort_depuis == nil and arrete_depuis == nil
+            and Planque.ici == nil and Outils.vendeur_tel() or nil
+    end
+    if appuie and b.ici and not menu.ouvert then
+        if not payer(REGLAGES.prix_telephone) then
+            dire(nil, "Pas assez d'argent.", argent(REGLAGES.prix_telephone))
+            return
+        end
+        sauve.telephone, b.ici = true, nil
+        local d = Outils.boutique_proche()
+        if (d == nil or d > 40) and #sauve.boutiques < 30 then
+            sauve.boutiques[#sauve.boutiques + 1] = { x = px, y = py, z = pz }
+        end
+        a_enregistrer()
+        son("ok")
+        journal(string.format("téléphone jetable acheté à %.1f, %.1f, %.1f", px, py, pz))
+        dire(nil, "Téléphone jetable acheté.", Manette.nom("menu") .. " : téléphone")
     end
 end
 
@@ -4023,6 +4119,12 @@ local function pas_malheur()
         Outils.malheur_compte = nil
     elseif (mort or arrete) and not Outils.malheur_compte then
         Outils.malheur_compte = true            -- une seule fois par arrestation ou par mort
+        if arrete and sauve.telephone and REGLAGES.telephone_a_acheter then
+            sauve.telephone, menu.ouvert, offre = false, false, nil
+            a_enregistrer()
+            journal("arrestation : téléphone saisi")
+            Outils.boutique.saisi_a = temps + 7     -- apres le message des armes
+        end
         if REGLAGES.pertes then
             Planque.perdre(avant, arrete)
         end
@@ -4545,7 +4647,11 @@ local function pas_menu()
     local m = REGLAGES.manette_menu
     -- tant que le bouton tenu des combinaisons est enfonce, la croix ne sert pas a naviguer
     local combine = Manette.tenu[m[1]] == true or Manette.tenu[REGLAGES.manette_agir[1]] == true
-    if touche(REGLAGES.touche_menu) or Manette.combo(m) then
+    local sortir = touche(REGLAGES.touche_menu) or Manette.combo(m)
+    if sortir and not menu.ouvert and not Outils.a_telephone() then
+        Outils.sans_telephone()
+        son("bip")
+    elseif sortir then
         menu.ouvert = not menu.ouvert
         menu.page, menu.choix, menu.msg = "accueil", 1, ""
         note = nil          -- le telephone montre deja le SMS du client
@@ -4804,6 +4910,8 @@ local function dessiner_rappel()
         texte = "Commande de " .. offre.nom .. "   " .. Manette.nom("menu") .. " : répondre"
     elseif Planque.ici ~= nil and not menu.ouvert then
         texte = Manette.nom("agir") .. " : ouvrir la planque"
+    elseif Outils.boutique.ici and not menu.ouvert then
+        texte = Manette.nom("agir") .. " : acheter un téléphone jetable   " .. argent(REGLAGES.prix_telephone)
     end
     if texte ~= nil then
         local l = D.measure(texte, 20) + 28
@@ -4933,7 +5041,12 @@ local function tour(dt, reel)
     pas_livraison(appuie, dt)
     pas_fournisseur(appuie, dt)
     Planque.pas(appuie)
+    Outils.pas_boutique(appuie)
     Flic.pas()
+    if Outils.boutique.saisi_a ~= nil and temps >= Outils.boutique.saisi_a and (note == nil or temps > note.debut + 4) then
+        Outils.boutique.saisi_a = nil
+        dire(nil, "La police a saisi ton téléphone jetable.", "Rachètes-en un dans une boutique d'électronique")
+    end
 
     if succes and (note == nil or temps > note.debut + 4) then
         succes = false
@@ -4945,7 +5058,7 @@ local function tour(dt, reel)
         attendre()
         dire(nom, "Laisse tomber, j'ai trouvé ailleurs.")
     end
-    if sauve.ouvert and offre == nil and livraison == nil and recherche == nil and contact == nil and braquage == nil
+    if sauve.ouvert and Outils.a_telephone() and offre == nil and livraison == nil and recherche == nil and contact == nil and braquage == nil
         and not (menu.ouvert and menu.page == "planque") and temps >= prochaine and mort_depuis == nil
         and (appel("PLAYER::GET_PLAYER_WANTED_LEVEL", "h->i32", moi) or 0) == 0 then
         nouvelle_offre()
@@ -4960,7 +5073,7 @@ local function tour(dt, reel)
 
     menu.pos = math.max(0, math.min(1, menu.pos + (menu.ouvert and dt or -dt) / 0.25))
     if menu.pos > 0 or livraison ~= nil or contact ~= nil or braquage ~= nil or offre ~= nil or note ~= nil or caisse ~= nil
-        or Planque.ici ~= nil then
+        or Planque.ici ~= nil or Outils.boutique.ici then
         D.begin_frame(dt)
         prendre_couleurs()
         dessiner_rappel()
