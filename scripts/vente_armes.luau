@@ -1,5 +1,5 @@
 -- vente_armes.luau : trafic d'armes (VISE 0.5.0, GTA VI 1.0.2.1, mode histoire)
--- Version 2.32 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
+-- Version 2.33 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
 --
 -- Manette Xbox : R3 + gauche sort le telephone, R3 + droite pour agir ; croix, A et B dans le menu.
 -- (R3 = clic du stick droit. Autre bouton : Parametres, Manette.)
@@ -452,6 +452,7 @@ Lang.textes = {
     { "Y a un flic tout près. Attends qu'il parte.", "There's a cop nearby. Wait for him to leave.", "Hay un poli cerca. Espera a que se vaya." },
     { "À l'abri dans tes planques :", "Safe in your stashes:", "A salvo en tus escondites:" },
     { "Langue", "Language", "Idioma" },
+    { "Déposé à la banque.", "Deposited in the bank.", "Depositado en el banco." },
     { "Manette", "Controller", "Mando" },
     { "croix", "D-pad", "cruceta" },
     { "Aucune", "None", "Ninguno" },
@@ -982,8 +983,8 @@ function Voix.pas()
 end
 
 -- Ton coffre. Le jeu ne garde que 20 000 $ sur toi : au-dela, l'argent finit par disparaitre. Le surplus est
--- donc garde par le mod. Les achats y puisent tout seuls ; il peut aussi partir a la banque (BuckMe), par le
--- plugin de ViceHustling : sa touche 0xE8 veut dire "depose", 0x07 "refuse".
+-- donc garde par le mod. Les achats y puisent tout seuls ; il peut aussi partir a la banque (BuckMe) : directement
+-- par VISE, et si le jeu refuse, par le plugin de ViceHustling (sa touche 0xE8 veut dire "depose", 0x07 "refuse").
 local Coffre = { regard = 0, trop = 0, envoi = nil }
 
 function Coffre.garder(n)
@@ -1026,6 +1027,20 @@ function Coffre.envoyer()
     if Coffre.envoi ~= nil or sauve.coffre <= 0 then
         return false
     end
+    -- d'abord tout seul : VISE ajoute a la banque, et on regarde ce qui est vraiment arrive
+    local n, avant = math.min(sauve.coffre, 1000000), solde(BANQUE)
+    if avant ~= nil and avant >= 0 then
+        appel("VISE::_ADD_CASH", "u32,i64->i64", BANQUE, n)
+        local apres = solde(BANQUE)
+        local recu = apres ~= nil and math.max(0, math.min(n, apres - avant)) or 0
+        if recu > 0 then
+            Coffre.garder(-recu)
+            journal("coffre : " .. recu .. " envoyés à la banque")
+            dire("BuckMe", "Dépôt reçu : " .. argent(recu) .. ".")
+            return "fait"
+        end
+    end
+    -- sinon par le plugin de ViceHustling, s'il est la
     local qui = ""
     for i = 1, 16 do
         qui = qui .. string.format("%02x", string.byte(moi, i))
@@ -4334,7 +4349,8 @@ function LIGNES.coffre()
             dire_menu(n > 0 and argent(n) .. " pris." or sauve.coffre > 0 and "Tes poches sont pleines." or "Le coffre est vide.")
         end },
         { texte = "Envoyer à la banque", droite = Coffre.envoi ~= nil and "..." or nil, gris = sauve.coffre <= 0, faire = function()
-            dire_menu(Coffre.envoyer() and "Envoi en cours..." or Coffre.envoi ~= nil and "Déjà en cours." or "Le coffre est vide.")
+            local fait = Coffre.envoyer()
+            dire_menu(fait == "fait" and "Déposé à la banque." or fait and "Envoi en cours..." or Coffre.envoi ~= nil and "Déjà en cours." or "Le coffre est vide.")
         end },
         { texte = "Retour", faire = function() menu.page, menu.choix = "accueil", 1 end },
     }

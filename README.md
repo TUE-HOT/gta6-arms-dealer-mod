@@ -23,7 +23,7 @@ An immersive illegal arms dealing and black-market progression mod for **GTA 6 (
 ## 📋 Requirements
 
 * GTA 6 **1.0.2.1** with the **VODKA Launcher** and **VISE 0.5.0** (Luau scripts).
-* Recommended: the `drug-inv.asi` plugin from **ViceHustling** (by sylvester). Without it the mod still works, but with no crate to carry, no real heist bag and no bank deposit.
+* Recommended: the `drug-inv.asi` plugin from **ViceHustling** (by sylvester). Without it the mod still works, but with no crate to carry and no real heist bag.
 
 ## 📥 Installation
 
@@ -66,6 +66,9 @@ Every number (prices, levels, limits, timers...) can be changed at the top of `v
 ---
 
 ## 📋 Changelog
+
+### v2.33
+* **Bank deposit no longer needs the drug mod:** Safe → Send to the bank now deposits straight into your BuckMe account. The ViceHustling plugin is only used as a backup if the game refuses.
 
 ### v2.32
 * **Controller:** the default button is now **R3** + D-pad, because RB + D-pad left is already used by the popular Vice Mod menu. You can pick RB, LB, View or none in Settings → Controller.

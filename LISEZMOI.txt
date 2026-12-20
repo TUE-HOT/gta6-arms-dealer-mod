@@ -1,5 +1,5 @@
 VENTE D'ARMES - trafic d'armes pour GTA VI (mode histoire)
-Version 2.32
+Version 2.33
 
 Achete des armes a un fournisseur, revends-les a des clients et a des gangs, braque les Ammu-Nation,
 cache ton stock dans des planques et monte ta reputation. Tout se gere depuis un telephone jetable.
@@ -9,7 +9,7 @@ CE QU'IL FAUT
 ---------------------------------------------------------------------------------------------------
 - GTA VI 1.0.2.1 avec VODKA et VISE 0.5.0 (scripts Luau).
 - Conseille : le plugin drug-inv.asi de ViceHustling (par sylvester). Sans lui, le mod marche, mais
-  sans caisse a porter, sans vrai sac de braquage et sans depot a la banque.
+  sans caisse a porter et sans vrai sac de braquage.
 
 ---------------------------------------------------------------------------------------------------
 INSTALLATION
