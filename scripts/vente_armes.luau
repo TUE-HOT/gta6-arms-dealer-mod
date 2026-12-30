@@ -1,9 +1,9 @@
 -- vente_armes.luau : trafic d'armes (VISE 0.5.0, GTA VI 1.0.2.1, mode histoire)
--- Version 2.35 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
+-- Version 2.36 : fournisseur, livraisons, police, embuscades, reputation et braquage des Ammu-Nation.
 --
 -- Manette Xbox : R3 + gauche sort le telephone, R3 + droite pour agir ; croix, A et B dans le menu.
 -- (R3 = clic du stick droit. Autre bouton : Parametres, Manette.)
--- B sort le telephone jetable. Il s'achete chez le vendeur d'une boutique d'electronique (E) ; arrete, il est saisi. Fleches haut / bas, Entree pour choisir, Retour arriere pour sortir.
+-- B sort le telephone jetable. Il s'achete dans une boutique d'electronique (E, reperes sur la carte) ; arrete, il est saisi. Fleches haut / bas, Entree pour choisir, Retour arriere pour sortir.
 -- Les messages sont des petits SMS en bas a gauche : Retour arriere ou Echap pour les fermer.
 -- E pour parler au fournisseur, vendre a un client ou fouiller un corps.
 --
@@ -20,6 +20,7 @@ local REGLAGES = {
                                  -- "RS" (R3, clic du stick droit), "RB", "LB" ou "BACK" (View). Aussi dans Parametres.
     telephone_a_acheter = true,  -- le telephone jetable s'achete dans une boutique d'electronique ; arrete = saisi
     prix_telephone = 500,
+    aide_hauteur = 150,          -- place de l'aide depuis le haut (ecran = 1080) : sous le bandeau VRAM de VODKA
     attente_min = 25,            -- secondes entre deux commandes
     attente_max = 70,
     offre_duree = 60,            -- secondes pour repondre a une commande
@@ -457,7 +458,6 @@ Lang.textes = {
     { "Langue", "Language", "Idioma" },
     { "acheter un téléphone jetable", "buy a burner phone", "comprar un móvil desechable" },
     { "Pas de téléphone jetable.", "No burner phone.", "No tienes móvil desechable." },
-    { "Achète-en un dans une boutique d'électronique.", "Buy one at an electronics store.", "Compra uno en una tienda de electrónica." },
     { "Boutique d'électronique", "Electronics store", "Tienda de electrónica" },
     { "Téléphone jetable acheté.", "Burner phone bought.", "Móvil desechable comprado." },
     { "La police a saisi ton téléphone jetable.", "The cops seized your burner phone.", "La poli te ha quitado el móvil desechable." },
@@ -716,6 +716,11 @@ function Manette.lire()
             Manette.tenu[nom] = bas
             if Manette.frais[nom] then
                 Manette.vu = true
+                if not Manette.dite then
+                    Manette.dite = true
+                    local ok2, genre = pcall(vise.input.pad_type)
+                    journal("manette : " .. nom .. " reçu, " .. (ok2 and tostring(genre) or "?") .. ", bouton à tenir " .. REGLAGES.manette_menu[1])
+                end
             end
         end
     end
@@ -1436,13 +1441,23 @@ function Planque.pas(appuie)
     end
 end
 
--- ---- Telephone jetable : chez le vendeur d'une boutique d'electronique --------------------------
+-- ---- Telephone jetable : dans une boutique d'electronique ----------------------------------------
+-- Les boutiques d'electronique et de telephones, d'apres la liste du menu VISE (MIT)
+Outils.boutiques = {
+    { x = 1788.9, y = 1316.7, z = 3.9 }, { x = -737.8, y = 888.1, z = 3.3 }, { x = 1842.6, y = 1201.1, z = 4.6 },
+    { x = -770.8, y = -282.5, z = 3.0 }, { x = -1331.6, y = 2896.2, z = 16.5 }, { x = -1311.5, y = 2896.2, z = 11.4 },
+    { x = -2839.4, y = 770.8, z = 3.7 }, { x = -2825.3, y = 740.3, z = 3.7 }, { x = -2767.0, y = 698.1, z = 3.8 },
+    { x = -2586.4, y = -3171.8, z = 9.1 }, { x = -6362.9, y = 3878.6, z = 17.9 }, { x = -3488.9, y = -4487.2, z = 8.4 },
+    { x = -1241.5, y = 286.7, z = 1.3 }, { x = -937.2, y = 1646.0, z = 5.5 }, { x = -686.5, y = -837.3, z = 3.5 },
+    { x = 1446.6, y = 1316.4, z = 3.2 }, { x = 1575.4, y = 514.4, z = 3.8 }, { x = 1767.4, y = 906.3, z = 4.5 },
+    { x = -1719.2, y = -1824.6, z = 6.2 },
+}
 Outils.vendeurs_tel = {}
 for _, nom in ipairs({ "s_m_x_aa_shopelectronicslow_00", "s_m_x_aa_shopelectronicshigh_00",
     "s_f_x_aa_shopelectronicslow_00", "s_f_x_aa_shopelectronicshigh_00" }) do
     Outils.vendeurs_tel[tostring(vise.mm3_64(nom))] = true
 end
-Outils.boutique = { ici = nil, regard = 0, saisi_a = nil }
+Outils.boutique = { ici = nil, regard = 0, saisi_a = nil, reperes = {} }
 
 function Outils.a_telephone()
     return sauve.telephone or not REGLAGES.telephone_a_acheter
@@ -1467,26 +1482,71 @@ function Outils.vendeur_tel()
     return false
 end
 
--- La boutique connue la plus proche (celles ou tu en as deja achete un), et sa distance
+-- La boutique la plus proche (la liste, et celles ou tu en as deja achete un), et sa distance
 function Outils.boutique_proche()
-    local dm = nil
-    for _, b in ipairs(sauve.boutiques) do
-        local d = distance(b.x, b.y, b.z)
-        dm = (dm == nil or d < dm) and d or dm
+    local pres, dm = nil, nil
+    for _, liste in ipairs({ Outils.boutiques, sauve.boutiques }) do
+        for _, b in ipairs(liste) do
+            local d = distance(b.x, b.y, b.z)
+            if dm == nil or d < dm then
+                pres, dm = b, d
+            end
+        end
     end
-    return dm
+    return pres, dm
+end
+
+-- Dans une boutique : pres de son point connu, plus loin si c'est un interieur, ou devant un vendeur
+function Outils.dans_boutique()
+    local b = Outils.boutique_proche()
+    if b ~= nil and math.abs(b.z - pz) < 6 then
+        local d = math.sqrt((b.x - px) * (b.x - px) + (b.y - py) * (b.y - py))
+        if d < 15 then
+            return true
+        elseif d < 30 then
+            local interieur = appel("INTERIOR::GET_INTERIOR_FROM_ENTITY", "h->i32", moi)
+            if type(interieur) == "number" and interieur ~= 0 then
+                return true
+            end
+        end
+    end
+    return Outils.vendeur_tel()
+end
+
+-- Sans telephone, les boutiques sont sur la carte ; avec, les reperes s'en vont
+function Outils.reperes_boutiques(montrer)
+    local r = Outils.boutique.reperes
+    for i, b in ipairs(Outils.boutiques) do
+        if montrer and r[i] == nil then
+            r[i] = reperes:add_coord_blip(b.x, b.y, b.z, { color = WorldNav.COLORS.WHITE }) or false
+        elseif not montrer and r[i] ~= nil then
+            if r[i] then
+                reperes:remove_blip(r[i])
+            end
+            r[i] = nil
+        end
+    end
 end
 
 function Outils.sans_telephone()
-    local d = Outils.boutique_proche()
-    dire(nil, "Pas de téléphone jetable.", d ~= nil and "Boutique d'électronique : " .. math.floor(d) .. " m"
-        or "Achète-en un dans une boutique d'électronique.")
+    if Outils.boutique.ici then
+        dire(nil, "Pas de téléphone jetable.", Manette.nom("agir") .. " : acheter un téléphone jetable")
+        return
+    end
+    local b, d = Outils.boutique_proche()
+    if livraison == nil and contact == nil then
+        reperes:set_waypoint(b.x, b.y, b.z)
+    end
+    dire(nil, "Pas de téléphone jetable.", "Boutique d'électronique : " .. math.floor(d) .. " m")
 end
 
 function Outils.pas_boutique(appuie)
     local b = Outils.boutique
     if Outils.a_telephone() then
         b.ici = nil
+        if next(b.reperes) ~= nil then
+            Outils.reperes_boutiques(false)
+        end
         return
     end
     if menu.ouvert and menu.page == "accueil" then
@@ -1494,8 +1554,13 @@ function Outils.pas_boutique(appuie)
     end
     if temps >= b.regard then
         b.regard = temps + 0.5
+        Outils.reperes_boutiques(true)
         b.ici = a_pied and braquage == nil and caisse == nil and mort_depuis == nil and arrete_depuis == nil
-            and Planque.ici == nil and Outils.vendeur_tel() or nil
+            and Planque.ici == nil and Outils.dans_boutique() or nil
+        if b.ici and temps >= (b.dit_a or 0) and note == nil then
+            b.dit_a = temps + 60        -- aussi en bas a gauche, une fois par visite
+            dire(nil, "Boutique d'électronique.", Manette.nom("agir") .. " : acheter un téléphone jetable")
+        end
     end
     if appuie and b.ici and not menu.ouvert then
         if not payer(REGLAGES.prix_telephone) then
@@ -1503,8 +1568,8 @@ function Outils.pas_boutique(appuie)
             return
         end
         sauve.telephone, b.ici = true, nil
-        local d = Outils.boutique_proche()
-        if (d == nil or d > 40) and #sauve.boutiques < 30 then
+        local _, d = Outils.boutique_proche()
+        if d > 40 and #sauve.boutiques < 30 then
             sauve.boutiques[#sauve.boutiques + 1] = { x = px, y = py, z = pz }
         end
         a_enregistrer()
@@ -4871,7 +4936,7 @@ end
 
 -- Un rappel discret en haut de l'ecran, tant qu'il y a quelque chose a faire
 local function dessiner_rappel()
-    local o, texte, b = livraison, nil, braquage
+    local o, texte, b, haut = livraison, nil, braquage, REGLAGES.aide_hauteur
     if caisse ~= nil and caisse.etape ~= "fermer" then
         texte = caisse.etape ~= "portee" and "On te prépare la caisse"
             or caisse.veh ~= nil and "Caisse : passe derrière le véhicule" or "Caisse : trouve le coffre d'un véhicule"
@@ -4915,13 +4980,13 @@ local function dessiner_rappel()
     end
     if texte ~= nil then
         local l = D.measure(texte, 20) + 28
-        D.round_rect((D.width() - l) / 2, 18, l, 32, 10, FOND)
-        D.text(texte, D.width() / 2, 23, { size = 20, color = BLANC, align = "center" })
+        D.round_rect((D.width() - l) / 2, haut, l, 32, 10, FOND)
+        D.text(texte, D.width() / 2, haut + 5, { size = 20, color = BLANC, align = "center" })
     end
     if Vol.gain ~= nil and b ~= nil and temps < Vol.gain_fin then
         local l = D.measure(Vol.gain, 20) + 28
-        D.round_rect((D.width() - l) / 2, 56, l, 32, 10, FOND)
-        D.text(Vol.gain, D.width() / 2, 61, { size = 20, color = { 255, 206, 92, 1 }, align = "center" })
+        D.round_rect((D.width() - l) / 2, haut + 38, l, 32, 10, FOND)
+        D.text(Vol.gain, D.width() / 2, haut + 43, { size = 20, color = { 255, 206, 92, 1 }, align = "center" })
     end
 end
 

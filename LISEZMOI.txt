@@ -1,5 +1,5 @@
 VENTE D'ARMES - trafic d'armes pour GTA VI (mode histoire)
-Version 2.35
+Version 2.36
 
 Achete des armes a un fournisseur, revends-les a des clients et a des gangs, braque les Ammu-Nation,
 cache ton stock dans des planques et monte ta reputation. Tout se gere depuis un telephone jetable.
@@ -36,7 +36,7 @@ dans le menu : croix, A choisir, B revenir. Autre bouton (RB, LB, View ou aucun)
 ---------------------------------------------------------------------------------------------------
 CE QUE FAIT LE MOD
 ---------------------------------------------------------------------------------------------------
-- Telephone jetable : achete-le (500 $) au vendeur d'une boutique d'electronique. Arrete, la police
+- Telephone jetable : achete-le (500 $) dans une boutique d'electronique (E dedans ; reperes sur la carte). Arrete, la police
   le saisit (coques, fonds, reputation, coffre et planques sont gardes). Les sauvegardes d'avant la
   2.34 gardent leur telephone.
 - Fournisseur : appelle-le, rejoins-le, achete. Au-dela de 10 armes, il faut porter une caisse jusqu'au
